@@ -9,9 +9,8 @@ module decode_stage #(parameter XLEN=32) (
   input  logic [4:0]      waddr,
   input  logic            we,
   // salidas hacia flipflop
-  output logic [4:0]      ra, rb, rd,             // direcciones de registros
-  output logic [XLEN-1:0] rs1, rs2, imm,          // datos leídos + inmediato
-  output logic [XLEN-1:0] branch_imm,             // sign-extend + shift imm branch
+  output logic [4:0]      ra, rb, rd,             // ADDR Registers
+  output logic [XLEN-1:0] rs1, rs2, imm,          // DATA 
   output ctrl_t           ctrl
 );
 
@@ -25,7 +24,7 @@ module decode_stage #(parameter XLEN=32) (
   assign rb     = instr[RB_HI:RB_LO];
   assign offset = instr[OFF_HI:OFF_LO];
 
-  // --- Regfile ---
+  // --- REGFILE ---
   regfile u_rf (
     .clk   (clk), .rst(rst),
     .we    (we),
@@ -35,18 +34,16 @@ module decode_stage #(parameter XLEN=32) (
     .rdata1(rs1), .rdata2(rs2)   // datos leídos
   );
 
-  // --- Inmediatos ---
-  imm_gen #(.XLEN(XLEN)) u_imm(.instr(instr), .imm(imm));
-  // Sign-extend de 11 bits + shift-left 2 para branch
-  assign branch_imm = ( {{(XLEN-11){offset[10]}}, offset} ) << 2;
+  // --- IMMEDIATES ---
+  imm_gen #(.XLEN(XLEN)) u_imm(.instr(instr), .imm_ext(imm));
 
-  // --- Lógica de control ---
+  // --- Permisos de control ---
   always_comb begin
-    // Por defecto, NOP
+    // Per defecte permisos a 0
     ctrl = '0;
 
     if (!rst) begin
-      // Permisos según opcode
+      
       case (opcode)
         // R y lógicas
         OP_ADD, OP_SUB, OP_MUL, OP_DIV,
@@ -61,13 +58,13 @@ module decode_stage #(parameter XLEN=32) (
         end
 
         // Loads/Stores
-        OP_LW: begin
+        OP_LW, OP_LDB: begin
           ctrl.reg_we  = 1'b1;
           ctrl.use_imm = 1'b1;
           ctrl.is_load = 1'b1;
           ctrl.alu_op  = ALU_ADD; // base + offset
         end
-        OP_SW: begin
+        OP_SW, OP_STB: begin
           ctrl.mem_we  = 1'b1;
           ctrl.use_imm = 1'b1;
           ctrl.alu_op  = ALU_ADD; // base + offset
@@ -85,6 +82,13 @@ module decode_stage #(parameter XLEN=32) (
           endcase
         end
 
+        // Jump
+        OP_JUMP: begin
+          ctrl.is_jump = 1'b1;
+          ctrl.use_imm  = 1'b1;
+          ctrl.alu_op    = ALU_ADD; // pc + imm
+        end
+
         default: ; // NOP
       endcase
 
@@ -99,6 +103,13 @@ module decode_stage #(parameter XLEN=32) (
         OP_XOR:  ctrl.alu_op = ALU_XOR;
         default:;
       endcase
+
+      // Mida de memòria (word/byte)
+      case(opcode)
+        OP_LDB, OP_STB: ctrl.byte_access = 1'b1; // Donem permis per agafar només un byte
+        default: ;
+      endcase
+
     end
   end
 endmodule

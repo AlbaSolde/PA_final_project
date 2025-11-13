@@ -8,11 +8,16 @@ module fetch_stage #(parameter XLEN=32) (
   output logic [XLEN-1:0] pc_plus4,  // pc + 4
   output logic [XLEN-1:0] instr      // instrucció llegida
 );
+  // següent instrucció (+4 bytes)
   logic [XLEN-1:0] PCsel;
-  assign pc_plus4 = pc + 32'd4; // següent instrucció (+4 bytes)
-  assign PCsel  = branch_taken ? pc_jump : pc_plus4; // MUX següent PC - jump/branch o pc+4
+  assign pc_plus4 = pc + 32'd4;  
 
-  pc   #(.XLEN(XLEN)) u_pc   (.clk(clk), .rst(rst), .en(branch_taken ? 1'b1 : !stall), .pc_next(PCsel), .pc(pc)); // PC module
-  imem                  u_imem(.addr(pc), .instr(instr)); // Instruction Memory module
+  // MUX següent PC - jump/branch o pc+4
+  assign PCsel  = branch_taken ? pc_jump : pc_plus4; 
+
+  // --- PC + IMEM ---
+  pc #(.XLEN(XLEN)) u_pc   (.clk(clk), .rst(rst), .en(branch_taken ? 1'b1 : !stall), .pc_next(PCsel), .pc(pc)); // PC module
+  imem u_imem(.addr(pc), .instr(instr)); 
+
 endmodule
 

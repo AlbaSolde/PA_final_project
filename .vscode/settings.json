@@ -1,0 +1,32 @@
+{
+  // Usa iverilog como linter y pásale las mismas rutas que en build
+  "verilog.linting.linter": "iverilog",
+  "verilog.linting.iverilog.enable": true,
+  "verilog.linting.iverilog.arguments": ["-g2012", "-I", "${workspaceFolder}/src"],
+
+  // Directorios donde buscar includes (`isa_defs.svh`)
+  "verilog.linting.iverilog.includePaths": [
+    "${workspaceFolder}/src",
+    "${workspaceFolder}/tb"
+  ],
+
+  // Archivos que el linter debe cargar para resolver tipos de módulo
+  "verilog.linting.iverilog.includeFiles": [
+    "${workspaceFolder}/src/isa_defs.svh",
+    "${workspaceFolder}/src/rtl/alu.sv",
+    "${workspaceFolder}/src/rtl/pc.sv",
+    "${workspaceFolder}/src/rtl/imem.sv",
+    "${workspaceFolder}/src/rtl/regfile.sv",
+    "${workspaceFolder}/src/top.sv",
+    "${workspaceFolder}/tb/tb.sv",
+    "${workspaceFolder}/src/stages/fetch_stage.sv",
+    "${workspaceFolder}/src/stages/decode_stage.sv",
+    "${workspaceFolder}/src/stages/alu_stage.sv",
+    "${workspaceFolder}/src/stages/memory_stage.sv",
+    "${workspaceFolder}/src/stages/wb_stage.sv",
+    "${workspaceFolder}/src/flipflops/ff_fd.sv", 
+    "${workspaceFolder}/src/flipflops/ff_da.sv",
+    "${workspaceFolder}/src/flipflops/ff_am.sv",
+    "${workspaceFolder}/src/flipflops/ff_mw.sv"
+  ]
+}

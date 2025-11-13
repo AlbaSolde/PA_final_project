@@ -1,0 +1,21 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "SV: build+run+waves",
+      "type": "shell",
+      "command": "powershell",
+      "args": [
+        "-NoProfile",
+        "-Command",
+        "if (Test-Path build) { Remove-Item build -Recurse -Force };",
+        "mkdir build -Force;",
+        // Compila con iverilog
+        "iverilog -g2012 -I src -I tb -o build/sim.vvp src/*.sv src/rtl/*.sv src/stages/*.sv src/flipflops/*.sv tb/*.sv;",
+        "if ($?) { cd build; vvp sim.vvp; cd ..; if (Test-Path build/dump.vcd) { gtkwave build/dump.vcd } }"
+      ],
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": []
+    }
+  ]
+}

@@ -65,6 +65,7 @@ typedef struct packed {
   logic    is_branch;  // BRANCHES
   logic    is_jump;    // JUMP
   logic    is_load;    // LOAD
+  logic    is_mul;     // MUL --> 5 extra cycles!
   logic    byte_access;   // 0 -> no acces -> word, 1 -> byte
   aluop_e  alu_op;     // operació ALU
   br_t     br_type;    // tipo de branch

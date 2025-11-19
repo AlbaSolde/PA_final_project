@@ -110,6 +110,11 @@ module decode_stage #(parameter XLEN=32) (
         default: ;
       endcase
 
+      // MUL CASE -> 5 CYCLES!
+      case(opcode)
+        OP_MUL, OP_MULI: ctrl.is_mul = 1'b1; // Per fer a que el top forci els cinc cicles
+      endcase
+
     end
   end
 endmodule

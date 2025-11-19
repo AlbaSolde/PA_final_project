@@ -5,11 +5,16 @@ module top #(parameter XLEN=32) (input logic clk, input logic rst);
   // BYPASSES - senyals de control
   logic alu_branch_taken;
   logic [XLEN-1:0] bypass_rs1, bypass_rs2; // entrada a la ALU desde els stages posteriors
+  
   // IS LOAD FIRST - NEED TO STALL
   logic hazard_load; // indica si hi ha hazard per load
-  // A baix es fa la seva asignació
+  // MUL CASE -> 5 CYCLES
+  logic mul_active;         // estamos en medio de un MUL multi-cicle
+  logic [2:0] mul_count;    // comptador 0..4
+  
+  // FLIP-FLOP OP ASSIGNMENT
   logic flush; // Per NOPs
-  logic stall; // Per congelar
+  logic stall_load, stall_mul; // Per congelar
   logic bubble; // Bombolla per NOPs
 
 
@@ -18,7 +23,7 @@ module top #(parameter XLEN=32) (input logic clk, input logic rst);
 
   fetch_stage #(.XLEN(XLEN)) u_fetch (
     .clk(clk), .rst(rst),
-    .stall(stall),
+    .stall(stall_load | stall_mul),
     .branch_taken(alu_branch_taken),
     .pc_jump(alu_y), // Per si hi ha branch
     .pc(f_pc), .pc_plus4(f_pc4), .instr(f_instr)
@@ -31,7 +36,7 @@ module top #(parameter XLEN=32) (input logic clk, input logic rst);
   ff_fd #(.XLEN(XLEN)) u_fffd (
     .clk(clk), .rst(rst),
     .flush(flush),                        // ESBORRA amb NOPs si hi ha BRANCH     
-    .stall(stall),                        // CONGELA si hi ha LOAD HAZARD
+    .stall(stall_load | stall_mul),                        // CONGELA si hi ha LOAD HAZARD
     // IN
     .pc_in(f_pc), .instr_in(f_instr),
     // OUT
@@ -71,7 +76,7 @@ module top #(parameter XLEN=32) (input logic clk, input logic rst);
   ff_da #(.XLEN(XLEN)) u_ffda (
     .clk(clk), .rst(rst),
     .flush(flush | bubble),    // ESBORRA amb NOPs si hi ha BRANCH o LOAD HAZARD  
-    .stall(1'b0),
+    .stall(stall_mul),
     // IN           
     .pc_in(d_pc), .rs1_in(d_rs1), .rs2_in(d_rs2),
     .imm_in(d_imm),
@@ -88,11 +93,10 @@ module top #(parameter XLEN=32) (input logic clk, input logic rst);
   // ---------------- ALU ---------------
   logic [XLEN-1:0] alu_y, alu_rs2_store;
   alu_stage #(.XLEN(XLEN)) u_alu (
-    .pc(alu_pc),
+    .pc(alu_pc), .ctrl(alu_ctrl),
     .rs1(bypass_rs1),   //bypass des de MEM/WB  
     .rs2(bypass_rs2),   //bypass des de MEM/WB
     .imm(alu_imm),
-    .ctrl(alu_ctrl),
     .alu_y(alu_y),
     .rs2_store(alu_rs2_store),
     .branch_taken(alu_branch_taken)
@@ -107,7 +111,7 @@ module top #(parameter XLEN=32) (input logic clk, input logic rst);
   ff_am #(.XLEN(XLEN)) u_ffam (
     .clk(clk), .rst(rst), 
     .flush(1'b0), 
-    .stall(1'b0),  
+    .stall(stall_mul),  
     // IN      
     .alu_y_in(alu_y), .rs2_in(alu_rs2_store),
     .rd_in(alu_rd), .ctrl_in(alu_ctrl),
@@ -131,7 +135,9 @@ module top #(parameter XLEN=32) (input logic clk, input logic rst);
 
 
   ff_mw #(.XLEN(XLEN)) u_ffmw (
-    .clk(clk), .rst(rst), .flush(1'b0), .stall(1'b0),
+    .clk(clk), .rst(rst), 
+    .flush(1'b0), 
+    .stall(stall_mul),
     // IN
     .mem_rdata_in(mem_rdata), .alu_y_in(mem_alu_y),
     .rd_in(mem_rd), .ctrl_in(mem_ctrl),
@@ -156,20 +162,48 @@ module top #(parameter XLEN=32) (input logic clk, input logic rst);
   assign bypass_rs2 = (mem_rd == alu_rb && !mem_ctrl.is_load && mem_rd != 0 && mem_ctrl.reg_we) ? mem_alu_y : (wb_rd == alu_rb && wb_rd != 0 && wb_ctrl.reg_we) ? wb_wdata : alu_rs2;
 
 
+  // ---------- MULTI-CYCLE MUL (5 cicles a ALU) --------------
+  always_ff @(posedge clk or posedge rst) begin
+    if (rst) begin
+      mul_active <= 1'b0;
+      mul_count  <= 3'd0; 
+    end else begin
+      if (!mul_active) begin
+        // Detectem que UNA instrucció MUL acaba d'entrar a ALU
+        if (d_ctrl.is_mul) begin
+          mul_active <= 1'b1;
+          mul_count  <= 3'd3;  // cicle actual + 4 extres = 5 en total
+        end
+      end else begin
+        // Estem enmig dels 5 cicles de MUL
+        if (mul_count == 3'd0) begin
+          mul_active <= 1'b0;  // ja hem consumit els 5 cicles
+        end else begin
+          mul_count <= mul_count - 3'd1;
+        end
+      end
+    end
+  end
+
+
   // Si la instrucción en ALU es load y el destino coincide con alguna fuente en decode
   assign hazard_load = alu_ctrl.is_load && (alu_rd != 5'd0) && ((alu_rd == d_ra) || (alu_rd == d_rb));
   always_comb begin
     // valores por defecto -> NO LOAD/BRANCH HAZARD
-    stall  = 1'b0;
+    stall_load  = 1'b0;
+    stall_mul = 1'b0;
     flush  = 1'b0;
     bubble = 1'b0;
     if (alu_branch_taken) begin
       flush  = 1'b1;      // Neteja FETCH/DECODE e DECODE/ALU amb NOPs
     end else if (hazard_load) begin
-      stall  = 1'b1;      // Congela FETCH/DECODE (i PC!!!!!)
+      stall_load  = 1'b1;      // Congela FETCH/DECODE (i PC!!!!!)
       bubble = 1'b1;      // NOP en DECODE/ALU (en aquest cicle no passa res a ALU)
+    end else if (mul_active) begin
+      stall_mul = 1'b1;
     end
   end
+
   
 
 endmodule

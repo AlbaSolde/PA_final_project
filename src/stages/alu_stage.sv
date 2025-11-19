@@ -1,9 +1,8 @@
 `include "isa_defs.svh"
 module alu_stage #(parameter XLEN=32) (
   input  logic [XLEN-1:0] pc,
-  input  logic [XLEN-1:0] rs1, rs2, imm,
   input  ctrl_t           ctrl,
-  // comparador para branch
+  input  logic [XLEN-1:0] rs1, rs2, imm,
   // datos hacia ALU/MEM
   output logic [XLEN-1:0] alu_y,
   output logic [XLEN-1:0] rs2_store, // per store

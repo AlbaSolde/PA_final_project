@@ -37,13 +37,20 @@ module tb;
     // Totes les instruccions a 0
     for (integer i = 0; i < 64; i++) dut.u_fetch.u_imem.mem[i] = '0;
 
-    dut.u_fetch.u_imem.mem[I0]  = ENC_I(OP_ADDI, x1,  BASE0, x0); // x1  = 0x20
-    dut.u_fetch.u_imem.mem[I1]  = ENC_I(OP_ADDI, x8,  BASE1, x0); // x8  = 0x24
-    dut.u_fetch.u_imem.mem[I2]  = ENC_I(OP_ADDI, x9,  BASE2, x0); // x9  = 0x28
-    dut.u_fetch.u_imem.mem[I3]  = ENC_I(OP_ADDI, x10, BASE3, x0); // x10 = 0x2C
+    //dut.u_fetch.u_imem.mem[I0]  = ENC_I(OP_ADDI, x1,  BASE0, x0); // x1  = 0x20
+    //dut.u_fetch.u_imem.mem[I1]  = ENC_I(OP_ADDI, x8,  BASE1, x0); // x8  = 0x24
+    //dut.u_fetch.u_imem.mem[I2]  = ENC_I(OP_ADDI, x9,  BASE2, x0); // x9  = 0x28
+    //dut.u_fetch.u_imem.mem[I3]  = ENC_I(OP_ADDI, x10, BASE3, x0); // x10 = 0x2C
 
-    // I0: salto
-    dut.u_fetch.u_imem.mem[I4] = ENC_B(OP_BEQ, x1, x1, 5000);  
+    dut.u_fetch.u_imem.mem[I0] = ENC_I(OP_ADDI, x2, -1, x2); // x2 = -1
+    dut.u_fetch.u_imem.mem[I1] = ENC_I(OP_ADDI, x1, 2, x1);  // x1 = 2
+    dut.u_fetch.u_imem.mem[I2] = ENC_R(OP_MUL, x3, x1, x2);  // x3 = -2
+    dut.u_fetch.u_imem.mem[I3] = ENC_I(OP_ADDI, x3, 4, x3); // x3 = 2
+    dut.u_fetch.u_imem.mem[I4] = ENC_J(OP_JUMP, x1, 1000);
+    dut.u_fetch.u_imem.mem[I5] = ENC_I(OP_ADDI, x1, 1, x1); // x1 = 3 - no se debe tomar
+    dut.u_fetch.u_imem.mem[1002] = ENC_I(OP_ADDI, x1, 10, x1); // x1 = 12
+    dut.u_fetch.u_imem.mem[1003] = ENC_I(OP_ADDI, x1, 10, x1); // x1 = 22
+    
       
 
 

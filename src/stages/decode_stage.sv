@@ -63,6 +63,7 @@ module decode_stage #(parameter XLEN=32) (
           ctrl.use_imm = 1'b1;
           ctrl.is_load = 1'b1;
           ctrl.alu_op  = ALU_ADD; // base + offset
+          ctrl.mem_re  = 1'b1;
         end
         OP_SW, OP_STB: begin
           ctrl.mem_we  = 1'b1;

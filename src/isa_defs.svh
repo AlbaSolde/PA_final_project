@@ -61,6 +61,7 @@ typedef enum logic [1:0] {
 typedef struct packed {
   logic    reg_we;     // Register write enable
   logic    mem_we;     // Memory write enable
+  logic    mem_re;     // Memory read enable
   logic    use_imm;    // B <- imm
   logic    is_branch;  // BRANCHES
   logic    is_jump;    // JUMP
